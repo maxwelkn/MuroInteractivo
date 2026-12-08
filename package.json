@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "emulators": "npx --yes firebase-tools@15.38.1 emulators:start --project demo-el-pasillo --only auth,firestore",
     "lint": "oxlint js vite.config.js",
     "preview": "vite preview"
   },
