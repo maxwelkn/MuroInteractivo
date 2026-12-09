@@ -2,14 +2,18 @@ import { useEffect, useRef, useState } from 'react'
 import { FormularioRegistro } from './cuentas/FormularioRegistro.jsx'
 import { FormularioSesion } from './cuentas/FormularioSesion.jsx'
 import { usarSesion } from './cuentas/usarSesion.js'
+import { EditorPublicacion } from './muro/EditorPublicacion.jsx'
 import { MuroPublico } from './muro/MuroPublico.jsx'
 
-export function App({ consultarMuro, registrarCuenta, sesionCuenta }) {
+export function App({ consultarMuro, registrarCuenta, sesionCuenta, publicarEnMuro }) {
   const [panel, setPanel] = useState(null)
+  const [ultimaPublicacion, setUltimaPublicacion] = useState({ id: null, confirmar: false })
   const { perfil, cargando, error } = usarSesion(sesionCuenta)
   const botonRegistro = useRef(null)
   const botonSesion = useRef(null)
+  const botonPublicar = useRef(null)
   const resumenSesion = useRef(null)
+  const confirmacionPublicacion = useRef(null)
 
   useEffect(() => {
     if (perfil && panel === 'sesion') {
@@ -18,10 +22,24 @@ export function App({ consultarMuro, registrarCuenta, sesionCuenta }) {
     }
   }, [perfil, panel])
 
+  useEffect(() => {
+    if (ultimaPublicacion.confirmar) confirmacionPublicacion.current?.focus()
+  }, [ultimaPublicacion])
+
   function cerrarPanel() {
     setPanel(null)
-    const boton = panel === 'registro' ? botonRegistro : botonSesion
-    boton.current?.focus()
+    const boton = { registro: botonRegistro, sesion: botonSesion, publicacion: botonPublicar }[panel]
+    boton?.current?.focus()
+  }
+
+  function abrirEditor() {
+    setUltimaPublicacion((anterior) => ({ ...anterior, confirmar: false }))
+    setPanel('publicacion')
+  }
+
+  function confirmarPublicacion(id) {
+    setPanel(null)
+    setUltimaPublicacion({ id, confirmar: true })
   }
 
   return (
@@ -33,7 +51,18 @@ export function App({ consultarMuro, registrarCuenta, sesionCuenta }) {
             <span className="marca-grafica" aria-hidden="true" />
             El Pasillo
           </a>
-          {perfil && <span className="barra__sesion" tabIndex={-1} ref={resumenSesion}>Sesión de {perfil.nombre}</span>}
+          {perfil && (
+            <div className="barra__acciones">
+              <span className="barra__sesion" tabIndex={-1} ref={resumenSesion}>Sesión de {perfil.nombre}</span>
+              {publicarEnMuro && (
+                <button className="barra__cuenta" type="button" aria-expanded={panel === 'publicacion'}
+                  aria-controls={panel === 'publicacion' ? 'nueva-publicacion' : undefined}
+                  onClick={abrirEditor} ref={botonPublicar}>
+                  Nueva publicación
+                </button>
+              )}
+            </div>
+          )}
           {cargando && <span role="status">Verificando sesión…</span>}
           {!cargando && !perfil && (
             <div className="barra__acciones">
@@ -70,7 +99,16 @@ export function App({ consultarMuro, registrarCuenta, sesionCuenta }) {
         {!perfil && panel === 'sesion' && (
           <FormularioSesion sesionCuenta={sesionCuenta} cerrar={cerrarPanel} />
         )}
-        <MuroPublico consultarMuro={consultarMuro} />
+        {perfil && panel === 'publicacion' && (
+          <EditorPublicacion perfil={perfil} publicarEnMuro={publicarEnMuro}
+            cerrar={cerrarPanel} alPublicar={confirmarPublicacion} />
+        )}
+        {ultimaPublicacion.confirmar && (
+          <p className="publicacion-confirmada" role="status" tabIndex={-1} ref={confirmacionPublicacion}>
+            Tu publicación ya está en el muro.
+          </p>
+        )}
+        <MuroPublico key={ultimaPublicacion.id} consultarMuro={consultarMuro} />
       </main>
       <footer className="marco pie">Proyecto de Programación Web · ITLA</footer>
     </>
