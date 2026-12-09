@@ -4,7 +4,7 @@ import {
 } from '../../domain/BorradorPublicacion.js'
 
 export function EditorPublicacion({
-  perfil, publicacion, publicarEnMuro, editarPublicacion, cerrar,
+  perfil, publicacion, temaInicial, publicarEnMuro, editarPublicacion, cerrar,
   alPublicar, alEditar, bloqueado, alCambiarEnvio,
 }) {
   const tituloPanel = useRef(null)
@@ -41,7 +41,7 @@ export function EditorPublicacion({
           intento.current = { huella, id: crypto.randomUUID() }
         }
         const id = await publicarEnMuro.ejecutar({ id: intento.current.id, borrador, perfil })
-        alPublicar(id)
+        alPublicar(id, borrador.tema)
       }
     } catch (error) {
       setMensaje(error instanceof ErrorPublicacion
@@ -71,7 +71,7 @@ export function EditorPublicacion({
         </div>
         <div className="registro__campo">
           <label htmlFor="publicacion-tema">Tema</label>
-          <select id="publicacion-tema" name="tema" defaultValue={publicacion?.tema ?? ''} required>
+          <select id="publicacion-tema" name="tema" defaultValue={publicacion?.tema ?? temaInicial ?? ''} required>
             <option value="" disabled>Elige un tema</option>
             {TEMAS_MURO.map((tema) => <option key={tema}>{tema}</option>)}
           </select>
