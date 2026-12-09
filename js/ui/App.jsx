@@ -5,15 +5,19 @@ import { usarSesion } from './cuentas/usarSesion.js'
 import { EditorPublicacion } from './muro/EditorPublicacion.jsx'
 import { MuroPublico } from './muro/MuroPublico.jsx'
 
-export function App({ consultarMuro, registrarCuenta, sesionCuenta, publicarEnMuro }) {
+export function App({ consultarMuro, registrarCuenta, sesionCuenta, publicarEnMuro, editarPublicacion }) {
   const [panel, setPanel] = useState(null)
   const [ultimaPublicacion, setUltimaPublicacion] = useState({ id: null, confirmar: false })
+  const [publicacionEnEdicion, setPublicacionEnEdicion] = useState(null)
+  const [publicacionEditada, setPublicacionEditada] = useState(null)
+  const [avisoEdicion, setAvisoEdicion] = useState(false)
   const [publicando, setPublicando] = useState(false)
   const { perfil, cargando, error, salida, cerrarSesion } = usarSesion(sesionCuenta)
   const cerrandoSesion = salida === 'cerrando'
   const botonRegistro = useRef(null)
   const botonSesion = useRef(null)
   const botonPublicar = useRef(null)
+  const botonEditar = useRef(null)
   const resumenSesion = useRef(null)
   const confirmacionPublicacion = useRef(null)
 
@@ -25,8 +29,8 @@ export function App({ consultarMuro, registrarCuenta, sesionCuenta, publicarEnMu
   }, [perfil, panel])
 
   useEffect(() => {
-    if (ultimaPublicacion.confirmar) confirmacionPublicacion.current?.focus()
-  }, [ultimaPublicacion])
+    if (ultimaPublicacion.confirmar || avisoEdicion) confirmacionPublicacion.current?.focus()
+  }, [ultimaPublicacion, avisoEdicion])
 
   useEffect(() => {
     if (!perfil && salida === 'confirmada') botonSesion.current?.focus()
@@ -34,13 +38,26 @@ export function App({ consultarMuro, registrarCuenta, sesionCuenta, publicarEnMu
 
   function cerrarPanel() {
     setPanel(null)
-    const boton = { registro: botonRegistro, sesion: botonSesion, publicacion: botonPublicar }[panel]
+    setPublicacionEnEdicion(null)
+    const boton = {
+      registro: botonRegistro, sesion: botonSesion, publicacion: botonPublicar, edicion: botonEditar,
+    }[panel]
     boton?.current?.focus()
   }
 
   function abrirEditor() {
     setUltimaPublicacion((anterior) => ({ ...anterior, confirmar: false }))
+    setAvisoEdicion(false)
+    setPublicacionEnEdicion(null)
     setPanel('publicacion')
+  }
+
+  function abrirEdicion(publicacion, boton) {
+    botonEditar.current = boton
+    setUltimaPublicacion((anterior) => ({ ...anterior, confirmar: false }))
+    setAvisoEdicion(false)
+    setPublicacionEnEdicion(publicacion)
+    setPanel('edicion')
   }
 
   function confirmarPublicacion(id) {
@@ -48,9 +65,18 @@ export function App({ consultarMuro, registrarCuenta, sesionCuenta, publicarEnMu
     setUltimaPublicacion({ id, confirmar: true })
   }
 
+  function confirmarEdicion(publicacion) {
+    setPanel(null)
+    setPublicacionEnEdicion(null)
+    setPublicacionEditada(publicacion)
+    setAvisoEdicion(true)
+  }
+
   async function salir() {
     if (await cerrarSesion()) {
       setPanel(null)
+      setPublicacionEnEdicion(null)
+      setAvisoEdicion(false)
       setUltimaPublicacion((anterior) => ({ ...anterior, confirmar: false }))
     }
   }
@@ -70,7 +96,7 @@ export function App({ consultarMuro, registrarCuenta, sesionCuenta, publicarEnMu
               {publicarEnMuro && (
                 <button className="barra__cuenta" type="button" aria-expanded={panel === 'publicacion'}
                   aria-controls={panel === 'publicacion' ? 'nueva-publicacion' : undefined}
-                  onClick={abrirEditor} ref={botonPublicar} disabled={cerrandoSesion}>
+                  onClick={abrirEditor} ref={botonPublicar} disabled={cerrandoSesion || publicando}>
                   Nueva publicación
                 </button>
               )}
@@ -121,17 +147,21 @@ export function App({ consultarMuro, registrarCuenta, sesionCuenta, publicarEnMu
         {!perfil && panel === 'sesion' && (
           <FormularioSesion sesionCuenta={sesionCuenta} cerrar={cerrarPanel} />
         )}
-        {perfil && panel === 'publicacion' && (
-          <EditorPublicacion perfil={perfil} publicarEnMuro={publicarEnMuro}
-            cerrar={cerrarPanel} alPublicar={confirmarPublicacion}
+        {perfil && (panel === 'publicacion' || panel === 'edicion') && (
+          <EditorPublicacion key={publicacionEnEdicion?.id ?? 'nueva'}
+            perfil={perfil} publicacion={publicacionEnEdicion}
+            publicarEnMuro={publicarEnMuro} editarPublicacion={editarPublicacion}
+            cerrar={cerrarPanel} alPublicar={confirmarPublicacion} alEditar={confirmarEdicion}
             bloqueado={cerrandoSesion} alCambiarEnvio={setPublicando} />
         )}
-        {ultimaPublicacion.confirmar && (
+        {(ultimaPublicacion.confirmar || avisoEdicion) && (
           <p className="publicacion-confirmada" role="status" tabIndex={-1} ref={confirmacionPublicacion}>
-            Tu publicación ya está en el muro.
+            {avisoEdicion ? 'Publicación actualizada.' : 'Tu publicación ya está en el muro.'}
           </p>
         )}
-        <MuroPublico key={ultimaPublicacion.id} consultarMuro={consultarMuro} />
+        <MuroPublico key={ultimaPublicacion.id} consultarMuro={consultarMuro} autorUid={perfil?.uid}
+          alEditar={editarPublicacion ? abrirEdicion : undefined}
+          edicionBloqueada={publicando || cerrandoSesion} publicacionEditada={publicacionEditada} />
       </main>
       <footer className="marco pie">Proyecto de Programación Web · ITLA</footer>
     </>
