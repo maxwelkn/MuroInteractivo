@@ -1,9 +1,6 @@
-import { doc, getDoc, runTransaction, serverTimestamp, setDoc } from 'firebase/firestore/lite'
+import { doc, runTransaction, serverTimestamp } from 'firebase/firestore/lite'
 import { ErrorPublicacion } from '../../domain/BorradorPublicacion.js'
-
-function coincide(documento, cambios) {
-  return Object.entries(cambios).every(([campo, valor]) => documento[campo] === valor)
-}
+import { coincidenCampos, guardarConConfirmacion } from './guardarConConfirmacion.js'
 
 export class RepositorioPublicacionesFirestore {
   #obtenerFirestore
@@ -14,16 +11,7 @@ export class RepositorioPublicacionesFirestore {
 
   async crear(id, publicacion) {
     const referencia = doc(this.#obtenerFirestore(), 'publicaciones', id)
-
-    try {
-      await setDoc(referencia, { ...publicacion, creadaEn: serverTimestamp() })
-    } catch (error) {
-      // Una respuesta perdida puede coincidir con una escritura que sí llegó a Firestore.
-      const existente = (await getDoc(referencia).catch(() => null))?.data()
-      if (!existente || !coincide(existente, publicacion)) {
-        throw error
-      }
-    }
+    await guardarConConfirmacion(referencia, publicacion, 'creadaEn')
     return id
   }
 
@@ -36,7 +24,7 @@ export class RepositorioPublicacionesFirestore {
       if (!datos) throw new ErrorPublicacion('La publicación ya no está disponible.')
 
       const versionActual = datos.version ?? 0
-      if (coincide(datos, edicion)) return versionActual
+      if (coincidenCampos(datos, edicion)) return versionActual
       if (versionActual !== versionBase) {
         throw new ErrorPublicacion('La publicación cambió mientras la editabas. Recarga el muro antes de guardar.')
       }
@@ -58,6 +46,7 @@ export class RepositorioPublicacionesFirestore {
         throw new ErrorPublicacion('La publicación cambió. Recarga el muro antes de eliminarla.')
       }
 
+      transaccion.set(doc(firestore, 'publicacionesEliminadas', id), { eliminadaEn: serverTimestamp() })
       transaccion.delete(referencia)
     })
   }
