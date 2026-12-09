@@ -5,7 +5,9 @@ const formatoFecha = new Intl.DateTimeFormat('es-DO', {
   timeZone: 'America/Santo_Domingo',
 })
 
-export function EntradaMuro({ publicacion, referenciaTitulo, alEditar, edicionBloqueada }) {
+export function EntradaMuro({
+  publicacion, referenciaTitulo, alEditar, alEliminar, edicionBloqueada, eliminacionBloqueada,
+}) {
   const { autorNombre, contenido, fechaIso, tema, titulo, version } = publicacion
   return (
     <li className="entrada">
@@ -19,11 +21,22 @@ export function EntradaMuro({ publicacion, referenciaTitulo, alEditar, edicionBl
         <div className="publicacion__pie">
           <p className="publicacion__firma">{autorNombre}</p>
           {version > 0 && <span className="publicacion__marca">Editada</span>}
-          {alEditar && (
-            <button className="publicacion__accion" type="button" aria-label={`Editar: ${titulo}`}
-              disabled={edicionBloqueada} onClick={(evento) => alEditar(publicacion, evento.currentTarget)}>
-              Editar
-            </button>
+          {(alEditar || alEliminar) && (
+            <div className="publicacion__acciones">
+              {alEditar && (
+                <button className="publicacion__accion" type="button" aria-label={`Editar: ${titulo}`}
+                  disabled={edicionBloqueada} onClick={(evento) => alEditar(publicacion, evento.currentTarget)}>
+                  Editar
+                </button>
+              )}
+              {alEliminar && (
+                <button className="publicacion__accion publicacion__accion--eliminar" type="button"
+                  aria-label={`Eliminar: ${titulo}`} disabled={eliminacionBloqueada}
+                  onClick={(evento) => alEliminar(publicacion, evento.currentTarget)}>
+                  Eliminar
+                </button>
+              )}
+            </div>
           )}
         </div>
       </article>
