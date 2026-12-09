@@ -1,9 +1,12 @@
 import { initializeApp } from 'firebase/app'
-import { connectAuthEmulator, initializeAuth, inMemoryPersistence } from 'firebase/auth'
+import {
+  browserSessionPersistence, connectAuthEmulator, initializeAuth, inMemoryPersistence,
+} from 'firebase/auth'
 import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore/lite'
 
 let firestore
 let serviciosRegistro
+let serviciosSesion
 
 function configuracionFirebase() {
   const usarEmulador = import.meta.env.DEV && !import.meta.env.VITE_FIREBASE_PROJECT_ID
@@ -29,6 +32,12 @@ function crearFirestore(app, usarEmulador) {
   return baseDeDatos
 }
 
+function crearAuth(app, usarEmulador, persistence) {
+  const auth = initializeAuth(app, { persistence })
+  if (usarEmulador) connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
+  return auth
+}
+
 export function obtenerFirestore() {
   if (firestore) return firestore
 
@@ -42,9 +51,18 @@ export function obtenerServiciosRegistro() {
 
   const { configuracion, usarEmulador } = configuracionFirebase()
   const app = initializeApp(configuracion, 'registro')
-  const auth = initializeAuth(app, { persistence: inMemoryPersistence })
-  if (usarEmulador) connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
+  const auth = crearAuth(app, usarEmulador, inMemoryPersistence)
 
   serviciosRegistro = { auth, firestore: crearFirestore(app, usarEmulador) }
   return serviciosRegistro
+}
+
+export function obtenerServiciosSesion() {
+  if (serviciosSesion) return serviciosSesion
+
+  const { configuracion, usarEmulador } = configuracionFirebase()
+  const app = initializeApp(configuracion)
+  const auth = crearAuth(app, usarEmulador, [browserSessionPersistence, inMemoryPersistence])
+  serviciosSesion = { auth, firestore: obtenerFirestore() }
+  return serviciosSesion
 }
