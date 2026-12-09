@@ -1,3 +1,5 @@
+.barra__marca { flex-shrink: 0; white-space: nowrap; }
+
 .barra__acciones {
   display: flex;
   flex-wrap: wrap;
@@ -31,6 +33,5 @@
 }
 
 @media (max-width: 24rem) {
-  .barra__marca { flex-shrink: 0; white-space: nowrap; }
   .barra__acciones { column-gap: .6rem; }
 }
