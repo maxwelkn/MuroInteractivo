@@ -9,6 +9,8 @@ export function App({
   consultarMuro, registrarCuenta, sesionCuenta, publicarEnMuro, editarPublicacion, eliminarPublicacion,
 }) {
   const [panel, setPanel] = useState(null)
+  const [vistaMuro, setVistaMuro] = useState({ temaActivo: null, revision: 0 })
+  const { temaActivo, revision: revisionMuro } = vistaMuro
   const [ultimaPublicacion, setUltimaPublicacion] = useState({ id: null, confirmar: false })
   const [publicacionEnEdicion, setPublicacionEnEdicion] = useState(null)
   const [publicacionEditada, setPublicacionEditada] = useState(null)
@@ -62,12 +64,25 @@ export function App({
     setPanel('edicion')
   }
 
-  function confirmarPublicacion(id) {
+  function seleccionarTema(tema) {
+    setVistaMuro((vista) => ({ ...vista, temaActivo: tema }))
+  }
+
+  function confirmarPublicacion(id, tema) {
     setPanel(null)
     setUltimaPublicacion({ id, confirmar: true })
+    setVistaMuro((vista) => ({
+      temaActivo: vista.temaActivo ? tema ?? vista.temaActivo : null,
+      revision: vista.revision + 1,
+    }))
   }
 
   function confirmarEdicion(publicacion) {
+    const cambioDeTema = publicacionEnEdicion?.tema !== publicacion.tema
+    setVistaMuro((vista) => {
+      if (!vista.temaActivo || (!cambioDeTema && vista.temaActivo === publicacion.tema)) return vista
+      return { temaActivo: publicacion.tema, revision: vista.revision + 1 }
+    })
     setPanel(null)
     setPublicacionEnEdicion(null)
     setPublicacionEditada(publicacion)
@@ -161,7 +176,7 @@ export function App({
         )}
         {perfil && (panel === 'publicacion' || panel === 'edicion') && (
           <EditorPublicacion key={publicacionEnEdicion?.id ?? 'nueva'}
-            perfil={perfil} publicacion={publicacionEnEdicion}
+            perfil={perfil} publicacion={publicacionEnEdicion} temaInicial={temaActivo}
             publicarEnMuro={publicarEnMuro} editarPublicacion={editarPublicacion}
             cerrar={cerrarPanel} alPublicar={confirmarPublicacion} alEditar={confirmarEdicion}
             bloqueado={cerrandoSesion} alCambiarEnvio={setGuardandoCambios} />
@@ -171,7 +186,8 @@ export function App({
             {avisoEdicion ? 'Publicación actualizada.' : 'Tu publicación ya está en el muro.'}
           </p>
         )}
-        <MuroPublico key={ultimaPublicacion.id} consultarMuro={consultarMuro} autorUid={perfil?.uid}
+        <MuroPublico temaActivo={temaActivo} seleccionarTema={seleccionarTema} revision={revisionMuro}
+          consultarMuro={consultarMuro} autorUid={perfil?.uid}
           alEditar={editarPublicacion ? abrirEdicion : undefined}
           edicionBloqueada={guardandoCambios || cerrandoSesion} publicacionEditada={publicacionEditada}
           eliminarDelMuro={eliminarPublicacion && perfil
