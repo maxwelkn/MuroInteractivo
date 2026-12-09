@@ -1,0 +1,77 @@
+.barra__cuenta,
+.registro__enlace,
+.registro__enviar {
+  min-height: 2.75rem;
+  background: transparent;
+  color: var(--guia);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.barra__cuenta,
+.registro__enlace {
+  padding: .35rem 0;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+
+.barra__cuenta:hover,
+.registro__enlace:hover,
+.registro__enviar:hover { color: var(--tinta); }
+
+.registro {
+  padding: 1.15rem 0 1.75rem;
+  border-top: 2px solid var(--guia);
+}
+
+.registro__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  margin-bottom: 1.15rem;
+}
+
+.registro h2 {
+  font: 600 clamp(1.8rem, 4vw, 2.25rem) / 1 var(--display);
+}
+
+.registro__formulario {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.5rem;
+  max-width: 45rem;
+}
+
+.registro__campo { display: grid; align-content: start; gap: .35rem; }
+.registro__campo label { font-weight: 650; }
+
+.registro__campo input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: .5rem .65rem;
+  border: 1px solid var(--secundario);
+  border-radius: .15rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.registro__campo span { color: var(--secundario); font-size: .875rem; }
+.registro__acciones, .registro__mensaje { grid-column: 1 / -1; }
+.registro__mensaje--error { color: var(--sello); }
+
+.registro__enviar {
+  padding: .65rem .95rem;
+  border: 1px solid var(--guia);
+  border-radius: .15rem;
+}
+
+.registro button:disabled { color: var(--secundario); cursor: wait; }
+
+@media (max-width: 40rem) {
+  .registro__formulario { grid-template-columns: minmax(0, 1fr); }
+}
