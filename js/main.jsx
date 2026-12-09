@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ConsultarMuro } from './application/ConsultarMuro.js'
+import { EditarPublicacion } from './application/EditarPublicacion.js'
 import { PublicarEnMuro } from './application/PublicarEnMuro.js'
 import { RegistrarCuenta } from './application/RegistrarCuenta.js'
 import { SesionCuenta } from './application/SesionCuenta.js'
@@ -19,6 +20,7 @@ const repositorioMuro = new RepositorioMuroFirestore(obtenerFirestore)
 const consultarMuro = new ConsultarMuro(repositorioMuro)
 const repositorioPublicaciones = new RepositorioPublicacionesFirestore(obtenerFirestore)
 const publicarEnMuro = new PublicarEnMuro(repositorioPublicaciones)
+const editarPublicacion = new EditarPublicacion(repositorioPublicaciones)
 const repositorioCuentas = new RepositorioCuentasFirebase(obtenerServiciosRegistro)
 const registrarCuenta = new RegistrarCuenta(repositorioCuentas)
 const repositorioSesion = new RepositorioSesionFirebase(obtenerServiciosSesion)
@@ -27,6 +29,6 @@ const sesionCuenta = new SesionCuenta(repositorioSesion)
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <App consultarMuro={consultarMuro} registrarCuenta={registrarCuenta}
-      sesionCuenta={sesionCuenta} publicarEnMuro={publicarEnMuro} />
+      sesionCuenta={sesionCuenta} publicarEnMuro={publicarEnMuro} editarPublicacion={editarPublicacion} />
   </StrictMode>,
 )
