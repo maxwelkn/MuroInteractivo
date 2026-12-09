@@ -9,21 +9,37 @@ service cloud.firestore {
           && datos.autorNombre == get(ruta).data.nombre + ' ' + get(ruta).data.apellido;
       }
 
-      function publicacionValida(datos) {
-        let campos = ['titulo', 'contenido', 'tema', 'autorUid', 'autorNombre', 'creadaEn'];
-        return datos.keys().hasAll(campos) && datos.keys().hasOnly(campos)
-          && datos.titulo is string && datos.titulo.size() <= 100
+      function mensajeValido(datos) {
+        return datos.titulo is string && datos.titulo.size() <= 100
           && datos.titulo.matches('.*[^[:space:]].*')
           && datos.contenido is string && datos.contenido.size() <= 1600
           && datos.contenido.matches('(?s).*[^[:space:]].*')
-          && datos.tema in ['Clases', 'Proyectos', 'Avisos', 'Vida estudiantil']
-          && datos.creadaEn == request.time;
+          && datos.tema in ['Clases', 'Proyectos', 'Avisos', 'Vida estudiantil'];
+      }
+
+      function nuevaPublicacionValida(datos) {
+        let campos = ['titulo', 'contenido', 'tema', 'autorUid', 'autorNombre', 'creadaEn'];
+        return datos.keys().hasAll(campos) && datos.keys().hasOnly(campos)
+          && mensajeValido(datos) && datos.creadaEn == request.time;
+      }
+
+      function edicionValida(datos) {
+        return datos.diff(resource.data).affectedKeys()
+            .hasOnly(['titulo', 'contenido', 'tema', 'version', 'editadaEn'])
+          && mensajeValido(datos)
+          && datos.version is int && datos.version == resource.data.get('version', 0) + 1
+          && datos.editadaEn == request.time;
+      }
+
+      function esAutor() {
+        return request.auth != null && resource.data.autorUid == request.auth.uid;
       }
 
       allow list: if request.query.limit != null && request.query.limit <= 9;
-      allow get: if request.auth != null && resource.data.autorUid == request.auth.uid;
-      allow create: if request.auth != null && publicacionValida(request.resource.data)
+      allow get: if esAutor();
+      allow create: if request.auth != null && nuevaPublicacionValida(request.resource.data)
         && autorValido(request.resource.data);
+      allow update: if esAutor() && edicionValida(request.resource.data);
     }
 
     match /perfiles/{uid} {
