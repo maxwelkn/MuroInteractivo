@@ -5,5 +5,28 @@ service cloud.firestore {
     match /publicaciones/{publicacion} {
       allow list: if request.query.limit != null && request.query.limit <= 9;
     }
+
+    match /perfiles/{uid} {
+      function esTitular() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      function nombreValido(valor) {
+        return valor is string && valor.size() <= 60
+          && valor.matches('.*[^[:space:]].*');
+      }
+
+      function perfilValido(datos) {
+        return datos.keys().hasAll(['usuario', 'nombre', 'apellido'])
+          && datos.keys().hasOnly(['usuario', 'nombre', 'apellido'])
+          && datos.usuario is string
+          && datos.usuario.matches('^[a-z][a-z0-9_-]{2,23}$')
+          && request.auth.token.email == datos.usuario + '@cuentas.el-pasillo.invalid'
+          && nombreValido(datos.nombre) && nombreValido(datos.apellido);
+      }
+
+      allow get: if esTitular();
+      allow create: if esTitular() && perfilValido(request.resource.data);
+    }
   }
 }
