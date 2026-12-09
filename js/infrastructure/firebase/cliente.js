@@ -1,11 +1,11 @@
 import { initializeApp } from 'firebase/app'
+import { connectAuthEmulator, initializeAuth, inMemoryPersistence } from 'firebase/auth'
 import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore/lite'
 
 let firestore
+let serviciosRegistro
 
-export function obtenerFirestore() {
-  if (firestore) return firestore
-
+function configuracionFirebase() {
   const usarEmulador = import.meta.env.DEV && !import.meta.env.VITE_FIREBASE_PROJECT_ID
   const configuracion = usarEmulador
     ? { projectId: 'demo-el-pasillo', apiKey: 'demo', appId: 'demo-el-pasillo' }
@@ -20,10 +20,31 @@ export function obtenerFirestore() {
     throw new Error('Faltan los datos de configuración de Firebase.')
   }
 
-  const app = initializeApp(configuracion)
+  return { configuracion, usarEmulador }
+}
+
+function crearFirestore(app, usarEmulador) {
   const baseDeDatos = getFirestore(app)
   if (usarEmulador) connectFirestoreEmulator(baseDeDatos, '127.0.0.1', 8080)
+  return baseDeDatos
+}
 
-  firestore = baseDeDatos
+export function obtenerFirestore() {
+  if (firestore) return firestore
+
+  const { configuracion, usarEmulador } = configuracionFirebase()
+  firestore = crearFirestore(initializeApp(configuracion), usarEmulador)
   return firestore
+}
+
+export function obtenerServiciosRegistro() {
+  if (serviciosRegistro) return serviciosRegistro
+
+  const { configuracion, usarEmulador } = configuracionFirebase()
+  const app = initializeApp(configuracion, 'registro')
+  const auth = initializeAuth(app, { persistence: inMemoryPersistence })
+  if (usarEmulador) connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
+
+  serviciosRegistro = { auth, firestore: crearFirestore(app, usarEmulador) }
+  return serviciosRegistro
 }
