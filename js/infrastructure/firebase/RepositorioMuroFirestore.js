@@ -1,7 +1,21 @@
 import {
-  collection, getDocs, limit, orderBy, query, startAfter, where,
+  collection, doc, getDoc, getDocs, limit, orderBy, query, startAfter, where,
 } from 'firebase/firestore/lite'
 import { Publicacion } from '../../domain/Publicacion.js'
+
+function convertirPublicacion(documento) {
+  const datos = documento.data()
+  return new Publicacion({
+    id: documento.id,
+    titulo: datos.titulo,
+    contenido: datos.contenido,
+    autorNombre: datos.autorNombre,
+    autorUid: datos.autorUid,
+    tema: datos.tema,
+    creadaEn: datos.creadaEn.toDate(),
+    version: datos.version,
+  })
+}
 
 export class RepositorioMuroFirestore {
   #obtenerFirestore
@@ -20,20 +34,14 @@ export class RepositorioMuroFirestore {
     const pagina = docs.slice(0, cantidad)
 
     return {
-      publicaciones: pagina.map((documento) => {
-        const datos = documento.data()
-        return new Publicacion({
-          id: documento.id,
-          titulo: datos.titulo,
-          contenido: datos.contenido,
-          autorNombre: datos.autorNombre,
-          autorUid: datos.autorUid,
-          tema: datos.tema,
-          creadaEn: datos.creadaEn.toDate(),
-          version: datos.version,
-        })
-      }),
+      publicaciones: pagina.map(convertirPublicacion),
       cursor: docs.length > cantidad ? pagina.at(-1) : null,
     }
+  }
+
+  async obtener(id) {
+    const referencia = doc(this.#obtenerFirestore(), 'publicaciones', id)
+    const documento = await getDoc(referencia)
+    return documento.exists() ? convertirPublicacion(documento) : null
   }
 }
