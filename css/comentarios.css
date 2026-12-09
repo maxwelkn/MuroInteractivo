@@ -1,0 +1,67 @@
+.comentarios { margin-top: clamp(2rem, 5vw, 3.5rem); }
+
+.comentarios h2 {
+  margin-bottom: 1rem;
+  font: 600 clamp(1.9rem, 4vw, 2.5rem) / 1 var(--display);
+}
+
+.comentarios__formulario {
+  display: grid;
+  justify-items: start;
+  gap: .5rem;
+  margin-bottom: 1rem;
+}
+
+.comentarios__formulario label { font-weight: 650; }
+
+.comentarios textarea {
+  width: 100%;
+  min-height: 5rem;
+  padding: .6rem .75rem;
+  resize: vertical;
+  border: 1px solid var(--secundario);
+  border-radius: .15rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.55;
+}
+
+.comentarios__limite {
+  justify-self: end;
+  font-size: .85rem;
+  color: var(--secundario);
+  font-variant-numeric: tabular-nums;
+}
+
+.comentarios .comentarios__formulario button { margin-top: 0; }
+.comentarios__error { color: var(--sello); }
+.comentarios__confirmacion { color: var(--guia); }
+.comentarios__estado { padding-block: .75rem; color: var(--secundario); }
+
+.comentarios .comentarios__sesion {
+  margin-top: 0;
+  padding-inline: 0;
+  border: 0;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+
+.comentarios__lista { margin: 1rem 0 0; padding: 0; list-style: none; border-top: 1px solid var(--filete); }
+.comentarios__lista li { padding: .9rem 0 1rem; border-bottom: 1px solid var(--filete); }
+
+.comentarios__datos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .15rem .75rem;
+  font-size: .85rem;
+  color: var(--secundario);
+}
+
+.comentarios__mensaje {
+  margin-top: .35rem;
+  white-space: pre-wrap;
+  line-height: 1.55;
+}
