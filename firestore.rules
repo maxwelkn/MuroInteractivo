@@ -38,9 +38,21 @@ service cloud.firestore {
       allow list: if request.query.limit != null && request.query.limit <= 9;
       allow get: if true;
       allow create: if request.auth != null && nuevaPublicacionValida(request.resource.data)
-        && autorValido(request.resource.data);
+        && autorValido(request.resource.data)
+        && !exists(/databases/$(database)/documents/publicacionesEliminadas/$(publicacion));
       allow update: if esAutor() && edicionValida(request.resource.data);
       allow delete: if esAutor();
+    }
+
+    match /publicacionesEliminadas/{publicacion} {
+      function rutaPublicacion() {
+        return /databases/$(database)/documents/publicaciones/$(publicacion);
+      }
+
+      allow create: if request.auth != null && request.resource.data.keys().hasOnly(['eliminadaEn'])
+        && request.resource.data.eliminadaEn == request.time
+        && get(rutaPublicacion()).data.autorUid == request.auth.uid
+        && !existsAfter(rutaPublicacion());
     }
 
     match /perfiles/{uid} {
