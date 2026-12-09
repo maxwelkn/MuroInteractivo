@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
+import { ComentariosDetalle } from './ComentariosDetalle.jsx'
 import { fechaPublicacion } from './fechaPublicacion.js'
 import '../../../css/detalle-publicacion.css'
 
-export function DetallePublicacion({ id, consultarPublicacion, volverAlMuro, enfocarTitulo }) {
+export function DetallePublicacion({
+  id, consultarPublicacion, volverAlMuro, enfocarTitulo,
+  comentariosPublicacion, perfil, abrirSesion, bloqueado, alCambiarEnvio,
+}) {
   const [publicacion, setPublicacion] = useState(null)
   const [estado, setEstado] = useState('cargando')
   const [reintento, setReintento] = useState(0)
@@ -64,6 +68,10 @@ export function DetallePublicacion({ id, consultarPublicacion, volverAlMuro, enf
           </>
         )}
       </article>
+      {publicacion && comentariosPublicacion && (
+        <ComentariosDetalle publicacionId={publicacion.id} comentariosPublicacion={comentariosPublicacion}
+          perfil={perfil} abrirSesion={abrirSesion} bloqueado={bloqueado} alCambiarEnvio={alCambiarEnvio} />
+      )}
     </section>
   )
 }
