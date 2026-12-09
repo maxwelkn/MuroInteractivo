@@ -1,3 +1,5 @@
+import { normalizarUsuario, usuarioValido } from './Usuario.js'
+
 export class ErrorRegistro extends Error {
   constructor(codigo, mensaje) {
     super(mensaje)
@@ -6,10 +8,10 @@ export class ErrorRegistro extends Error {
 }
 
 export function validarRegistro({ usuario, clave, nombre, apellido }) {
-  const usuarioNormalizado = usuario.trim().toLowerCase()
+  const usuarioNormalizado = normalizarUsuario(usuario)
   const nombres = [nombre.trim(), apellido.trim()]
 
-  if (!/^[a-z][a-z0-9_-]{2,23}$/.test(usuarioNormalizado)) {
+  if (!usuarioValido(usuarioNormalizado)) {
     throw new ErrorRegistro(
       'usuario_invalido',
       'Usa de 3 a 24 caracteres y empieza por una letra. Puedes usar números, guion y guion bajo.',
