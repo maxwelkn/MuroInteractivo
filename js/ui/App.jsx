@@ -9,7 +9,7 @@ import { usarRutaPublicacion } from './muro/usarRutaPublicacion.js'
 
 export function App({
   consultarMuro, consultarPublicacion, registrarCuenta, sesionCuenta,
-  publicarEnMuro, editarPublicacion, eliminarPublicacion,
+  publicarEnMuro, editarPublicacion, eliminarPublicacion, comentariosPublicacion,
 }) {
   const [panel, setPanel] = useState(null)
   const [vistaMuro, setVistaMuro] = useState({ temaActivo: null, revision: 0 })
@@ -219,7 +219,9 @@ export function App({
         )}
         {mostrarDetalle && (
           <DetallePublicacion key={detalleId} id={detalleId}
-            consultarPublicacion={consultarPublicacion} volverAlMuro={seguirEnlace} enfocarTitulo={muroVisitado} />
+            consultarPublicacion={consultarPublicacion} volverAlMuro={seguirEnlace} enfocarTitulo={muroVisitado}
+            comentariosPublicacion={comentariosPublicacion} perfil={perfil} abrirSesion={() => setPanel('sesion')}
+            bloqueado={cerrandoSesion} alCambiarEnvio={setGuardandoCambios} />
         )}
       </main>
       <footer className="marco pie">Proyecto de Programación Web · ITLA</footer>
