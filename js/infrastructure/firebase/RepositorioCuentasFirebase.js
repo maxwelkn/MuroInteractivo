@@ -1,14 +1,7 @@
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from 'firebase/auth'
 import { doc, runTransaction } from 'firebase/firestore/lite'
 import { ErrorRegistro } from '../../domain/RegistroCuenta.js'
-import { correoDeUsuario } from './identidadCuenta.js'
-
-const CREDENCIAL_INVALIDA = [
-  'auth/invalid-credential',
-  'auth/invalid-login-credentials',
-  'auth/user-not-found',
-  'auth/wrong-password',
-]
+import { correoDeUsuario, esErrorDeCredenciales } from './identidadCuenta.js'
 
 function usuarioOcupado() {
   return new ErrorRegistro('usuario_ocupado', 'Ese nombre de usuario ya está en uso. Elige otro.')
@@ -25,7 +18,7 @@ async function obtenerCredencialDeRegistro(auth, correo, clave) {
   try {
     return await signInWithEmailAndPassword(auth, correo, clave)
   } catch (error) {
-    if (CREDENCIAL_INVALIDA.includes(error.code)) throw usuarioOcupado()
+    if (esErrorDeCredenciales(error)) throw usuarioOcupado()
     throw error
   }
 }
