@@ -1,0 +1,32 @@
+.editor {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.editor :is(select, textarea) {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: .5rem .65rem;
+  border: 1px solid var(--secundario);
+  border-radius: .15rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.editor textarea {
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.editor__mensaje { grid-column: 1 / -1; }
+.editor__contador { justify-self: end; font-variant-numeric: tabular-nums; }
+
+.publicacion-confirmada {
+  color: var(--guia);
+  margin-bottom: 1rem;
+  width: fit-content;
+}
+
+@media (max-width: 40rem) {
+  .editor { grid-template-columns: minmax(0, 1fr); }
+}
