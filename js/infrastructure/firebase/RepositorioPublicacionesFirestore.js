@@ -46,4 +46,19 @@ export class RepositorioPublicacionesFirestore {
       return version
     })
   }
+
+  eliminar(id, versionBase) {
+    const firestore = this.#obtenerFirestore()
+    const referencia = doc(firestore, 'publicaciones', id)
+
+    return runTransaction(firestore, async (transaccion) => {
+      const datos = (await transaccion.get(referencia)).data()
+      if (!datos) return
+      if ((datos.version ?? 0) !== versionBase) {
+        throw new ErrorPublicacion('La publicación cambió. Recarga el muro antes de eliminarla.')
+      }
+
+      transaccion.delete(referencia)
+    })
+  }
 }
