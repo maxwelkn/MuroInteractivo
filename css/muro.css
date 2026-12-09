@@ -198,6 +198,14 @@ a { color: inherit; text-underline-offset: .25em; }
   font: 600 clamp(1.6rem, 3.6vw, 2.15rem) / 1.1 var(--display);
 }
 
+.publicacion__enlace {
+  text-decoration-color: var(--filete);
+  text-decoration-thickness: 1px;
+  text-underline-offset: .12em;
+}
+
+.publicacion__enlace:hover { color: var(--guia); text-decoration-color: currentColor; }
+
 .publicacion__contenido {
   max-width: 72ch;
   margin-top: .5rem;
