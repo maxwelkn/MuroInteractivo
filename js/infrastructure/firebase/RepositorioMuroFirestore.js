@@ -1,5 +1,5 @@
 import {
-  collection, getDocs, limit, orderBy, query, startAfter,
+  collection, getDocs, limit, orderBy, query, startAfter, where,
 } from 'firebase/firestore/lite'
 import { Publicacion } from '../../domain/Publicacion.js'
 
@@ -10,9 +10,10 @@ export class RepositorioMuroFirestore {
     this.#obtenerFirestore = obtenerFirestore
   }
 
-  async listar({ cursor, cantidad }) {
+  async listar({ cursor, tema, cantidad }) {
     const publicaciones = collection(this.#obtenerFirestore(), 'publicaciones')
     const restricciones = [orderBy('creadaEn', 'desc'), limit(cantidad + 1)]
+    if (tema) restricciones.push(where('tema', '==', tema))
     if (cursor) restricciones.push(startAfter(cursor))
 
     const { docs } = await getDocs(query(publicaciones, ...restricciones))
