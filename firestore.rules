@@ -36,7 +36,7 @@ service cloud.firestore {
       }
 
       allow list: if request.query.limit != null && request.query.limit <= 9;
-      allow get: if request.auth != null && (resource == null || esAutor());
+      allow get: if true;
       allow create: if request.auth != null && nuevaPublicacionValida(request.resource.data)
         && autorValido(request.resource.data);
       allow update: if esAutor() && edicionValida(request.resource.data);
