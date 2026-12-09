@@ -25,6 +25,12 @@ export class RepositorioSesionFirebase {
     return this.#cargarPerfil(firestore, credencial.user.uid)
   }
 
+  async cerrar() {
+    const { auth } = this.#obtenerServicios()
+    await signOut(auth)
+    this.#consultaPerfil = undefined
+  }
+
   observar(avisar, informarError) {
     const { auth, firestore } = this.#obtenerServicios()
     let revision = 0
