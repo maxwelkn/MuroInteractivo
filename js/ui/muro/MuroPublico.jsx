@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { EntradaMuro } from './EntradaMuro.jsx'
 
-export function MuroPublico({ consultarMuro }) {
+export function MuroPublico({ consultarMuro, autorUid, alEditar, edicionBloqueada, publicacionEditada }) {
   const [publicaciones, setPublicaciones] = useState([])
   const [cursor, setCursor] = useState(null)
   const [cargando, setCargando] = useState(true)
@@ -15,6 +15,13 @@ export function MuroPublico({ consultarMuro }) {
   useEffect(() => {
     if (aviso) (primerTituloNuevo.current ?? cabecera.current)?.focus()
   }, [aviso, primeraNueva])
+
+  useEffect(() => {
+    if (!publicacionEditada) return
+    setPublicaciones((actuales) => actuales.map((publicacion) => (
+      publicacion.id === publicacionEditada.id ? publicacionEditada : publicacion
+    )))
+  }, [publicacionEditada])
 
   useEffect(() => {
     let vigente = true
@@ -64,6 +71,8 @@ export function MuroPublico({ consultarMuro }) {
               key={publicacion.id}
               publicacion={publicacion}
               referenciaTitulo={publicacion.id === primeraNueva ? primerTituloNuevo : undefined}
+              alEditar={publicacion.esDe(autorUid) ? alEditar : undefined}
+              edicionBloqueada={edicionBloqueada}
             />
           ))}
         </ol>
