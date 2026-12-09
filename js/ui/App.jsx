@@ -2,11 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { FormularioRegistro } from './cuentas/FormularioRegistro.jsx'
 import { FormularioSesion } from './cuentas/FormularioSesion.jsx'
 import { usarSesion } from './cuentas/usarSesion.js'
+import { DetallePublicacion } from './muro/DetallePublicacion.jsx'
 import { EditorPublicacion } from './muro/EditorPublicacion.jsx'
 import { MuroPublico } from './muro/MuroPublico.jsx'
+import { usarRutaPublicacion } from './muro/usarRutaPublicacion.js'
 
 export function App({
-  consultarMuro, registrarCuenta, sesionCuenta, publicarEnMuro, editarPublicacion, eliminarPublicacion,
+  consultarMuro, consultarPublicacion, registrarCuenta, sesionCuenta,
+  publicarEnMuro, editarPublicacion, eliminarPublicacion,
 }) {
   const [panel, setPanel] = useState(null)
   const [vistaMuro, setVistaMuro] = useState({ temaActivo: null, revision: 0 })
@@ -17,6 +20,8 @@ export function App({
   const [avisoEdicion, setAvisoEdicion] = useState(false)
   const [guardandoCambios, setGuardandoCambios] = useState(false)
   const { perfil, cargando, error, salida, cerrarSesion } = usarSesion(sesionCuenta)
+  const { id: detalleId, muroVisitado, seguirEnlace } = usarRutaPublicacion()
+  const mostrarDetalle = Boolean(consultarPublicacion) && detalleId !== null
   const cerrandoSesion = salida === 'cerrando'
   const botonRegistro = useRef(null)
   const botonSesion = useRef(null)
@@ -24,6 +29,7 @@ export function App({
   const botonEditar = useRef(null)
   const resumenSesion = useRef(null)
   const confirmacionPublicacion = useRef(null)
+  const enlaceDeOrigen = useRef(null)
 
   useEffect(() => {
     if (perfil && panel === 'sesion') {
@@ -39,6 +45,10 @@ export function App({
   useEffect(() => {
     if (!perfil && salida === 'confirmada') botonSesion.current?.focus()
   }, [perfil, salida])
+
+  useEffect(() => {
+    if (!mostrarDetalle && enlaceDeOrigen.current?.isConnected) enlaceDeOrigen.current.focus()
+  }, [mostrarDetalle])
 
   function cerrarPanel() {
     setPanel(null)
@@ -66,6 +76,11 @@ export function App({
 
   function seleccionarTema(tema) {
     setVistaMuro((vista) => ({ ...vista, temaActivo: tema }))
+  }
+
+  function abrirDetalle(evento) {
+    const enlace = evento.currentTarget
+    if (seguirEnlace(evento)) enlaceDeOrigen.current = enlace
   }
 
   function confirmarPublicacion(id, tema) {
@@ -110,7 +125,7 @@ export function App({
 
   return (
     <>
-      <a className="salto" href="#contenido">Ir a las publicaciones</a>
+      <a className="salto" href="#contenido">{mostrarDetalle ? 'Ir a la publicación' : 'Ir a las publicaciones'}</a>
       <header className="barra">
         <div className="marco barra__interior">
           <a className="barra__marca" href="./">
@@ -120,7 +135,7 @@ export function App({
           {perfil && (
             <div className="barra__acciones">
               <span className="barra__sesion" tabIndex={-1} ref={resumenSesion}>Sesión de {perfil.nombre}</span>
-              {publicarEnMuro && (
+              {publicarEnMuro && !mostrarDetalle && (
                 <button className="barra__cuenta" type="button" aria-expanded={panel === 'publicacion'}
                   aria-controls={panel === 'publicacion' ? 'nueva-publicacion' : undefined}
                   onClick={abrirEditor} ref={botonPublicar} disabled={cerrandoSesion || guardandoCambios}>
@@ -155,10 +170,12 @@ export function App({
         </div>
       </header>
       <main className="marco pagina" id="contenido" tabIndex={-1}>
-        <div className="portada">
-          <h1>El Pasillo<span>.</span></h1>
-          <p>Preguntas de clase, avances de proyectos y avisos para la comunidad estudiantil.</p>
-        </div>
+        {!mostrarDetalle && (
+          <div className="portada">
+            <h1>El Pasillo<span>.</span></h1>
+            <p>Preguntas de clase, avances de proyectos y avisos para la comunidad estudiantil.</p>
+          </div>
+        )}
         {error && !panel && (
           <p className="sesion__aviso" role="status">No se pudo recuperar la sesión. Vuelve a iniciarla.</p>
         )}
@@ -174,27 +191,36 @@ export function App({
         {!perfil && panel === 'sesion' && (
           <FormularioSesion sesionCuenta={sesionCuenta} cerrar={cerrarPanel} />
         )}
-        {perfil && (panel === 'publicacion' || panel === 'edicion') && (
-          <EditorPublicacion key={publicacionEnEdicion?.id ?? 'nueva'}
-            perfil={perfil} publicacion={publicacionEnEdicion} temaInicial={temaActivo}
-            publicarEnMuro={publicarEnMuro} editarPublicacion={editarPublicacion}
-            cerrar={cerrarPanel} alPublicar={confirmarPublicacion} alEditar={confirmarEdicion}
-            bloqueado={cerrandoSesion} alCambiarEnvio={setGuardandoCambios} />
+        {(!mostrarDetalle || muroVisitado) && (
+          <div hidden={mostrarDetalle}>
+            {perfil && (panel === 'publicacion' || panel === 'edicion') && (
+              <EditorPublicacion key={publicacionEnEdicion?.id ?? 'nueva'}
+                perfil={perfil} publicacion={publicacionEnEdicion} temaInicial={temaActivo}
+                publicarEnMuro={publicarEnMuro} editarPublicacion={editarPublicacion}
+                cerrar={cerrarPanel} alPublicar={confirmarPublicacion} alEditar={confirmarEdicion}
+                bloqueado={cerrandoSesion} alCambiarEnvio={setGuardandoCambios} />
+            )}
+            {(ultimaPublicacion.confirmar || avisoEdicion) && (
+              <p className="publicacion-confirmada" role="status" tabIndex={-1} ref={confirmacionPublicacion}>
+                {avisoEdicion ? 'Publicación actualizada.' : 'Tu publicación ya está en el muro.'}
+              </p>
+            )}
+            <MuroPublico temaActivo={temaActivo} seleccionarTema={seleccionarTema} revision={revisionMuro}
+              consultarMuro={consultarMuro} autorUid={perfil?.uid}
+              alAbrirPublicacion={consultarPublicacion ? abrirDetalle : undefined}
+              alEditar={editarPublicacion ? abrirEdicion : undefined}
+              edicionBloqueada={guardandoCambios || cerrandoSesion} publicacionEditada={publicacionEditada}
+              eliminarDelMuro={eliminarPublicacion && perfil
+                ? (publicacion) => eliminarPublicacion.ejecutar({ publicacion, perfil })
+                : undefined}
+              eliminacionBloqueada={Boolean(panel) || guardandoCambios || cerrandoSesion}
+              alEliminar={quitarAvisosDePublicacion} alCambiarEnvio={setGuardandoCambios} />
+          </div>
         )}
-        {(ultimaPublicacion.confirmar || avisoEdicion) && (
-          <p className="publicacion-confirmada" role="status" tabIndex={-1} ref={confirmacionPublicacion}>
-            {avisoEdicion ? 'Publicación actualizada.' : 'Tu publicación ya está en el muro.'}
-          </p>
+        {mostrarDetalle && (
+          <DetallePublicacion key={detalleId} id={detalleId}
+            consultarPublicacion={consultarPublicacion} volverAlMuro={seguirEnlace} enfocarTitulo={muroVisitado} />
         )}
-        <MuroPublico temaActivo={temaActivo} seleccionarTema={seleccionarTema} revision={revisionMuro}
-          consultarMuro={consultarMuro} autorUid={perfil?.uid}
-          alEditar={editarPublicacion ? abrirEdicion : undefined}
-          edicionBloqueada={guardandoCambios || cerrandoSesion} publicacionEditada={publicacionEditada}
-          eliminarDelMuro={eliminarPublicacion && perfil
-            ? (publicacion) => eliminarPublicacion.ejecutar({ publicacion, perfil })
-            : undefined}
-          eliminacionBloqueada={Boolean(panel) || guardandoCambios || cerrandoSesion}
-          alEliminar={quitarAvisosDePublicacion} alCambiarEnvio={setGuardandoCambios} />
       </main>
       <footer className="marco pie">Proyecto de Programación Web · ITLA</footer>
     </>
