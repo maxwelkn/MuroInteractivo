@@ -5,13 +5,15 @@ import { usarSesion } from './cuentas/usarSesion.js'
 import { EditorPublicacion } from './muro/EditorPublicacion.jsx'
 import { MuroPublico } from './muro/MuroPublico.jsx'
 
-export function App({ consultarMuro, registrarCuenta, sesionCuenta, publicarEnMuro, editarPublicacion }) {
+export function App({
+  consultarMuro, registrarCuenta, sesionCuenta, publicarEnMuro, editarPublicacion, eliminarPublicacion,
+}) {
   const [panel, setPanel] = useState(null)
   const [ultimaPublicacion, setUltimaPublicacion] = useState({ id: null, confirmar: false })
   const [publicacionEnEdicion, setPublicacionEnEdicion] = useState(null)
   const [publicacionEditada, setPublicacionEditada] = useState(null)
   const [avisoEdicion, setAvisoEdicion] = useState(false)
-  const [publicando, setPublicando] = useState(false)
+  const [guardandoCambios, setGuardandoCambios] = useState(false)
   const { perfil, cargando, error, salida, cerrarSesion } = usarSesion(sesionCuenta)
   const cerrandoSesion = salida === 'cerrando'
   const botonRegistro = useRef(null)
@@ -72,6 +74,16 @@ export function App({ consultarMuro, registrarCuenta, sesionCuenta, publicarEnMu
     setAvisoEdicion(true)
   }
 
+  function quitarAvisosDePublicacion(id) {
+    if (ultimaPublicacion.id === id) {
+      setUltimaPublicacion((anterior) => ({ ...anterior, confirmar: false }))
+    }
+    if (publicacionEditada?.id === id) {
+      setAvisoEdicion(false)
+      setPublicacionEditada(null)
+    }
+  }
+
   async function salir() {
     if (await cerrarSesion()) {
       setPanel(null)
@@ -96,11 +108,11 @@ export function App({ consultarMuro, registrarCuenta, sesionCuenta, publicarEnMu
               {publicarEnMuro && (
                 <button className="barra__cuenta" type="button" aria-expanded={panel === 'publicacion'}
                   aria-controls={panel === 'publicacion' ? 'nueva-publicacion' : undefined}
-                  onClick={abrirEditor} ref={botonPublicar} disabled={cerrandoSesion || publicando}>
+                  onClick={abrirEditor} ref={botonPublicar} disabled={cerrandoSesion || guardandoCambios}>
                   Nueva publicación
                 </button>
               )}
-              <button className="barra__cuenta" type="button" disabled={cerrandoSesion || publicando} onClick={salir}>
+              <button className="barra__cuenta" type="button" disabled={cerrandoSesion || guardandoCambios} onClick={salir}>
                 {cerrandoSesion ? 'Cerrando sesión…' : 'Cerrar sesión'}
               </button>
             </div>
@@ -152,7 +164,7 @@ export function App({ consultarMuro, registrarCuenta, sesionCuenta, publicarEnMu
             perfil={perfil} publicacion={publicacionEnEdicion}
             publicarEnMuro={publicarEnMuro} editarPublicacion={editarPublicacion}
             cerrar={cerrarPanel} alPublicar={confirmarPublicacion} alEditar={confirmarEdicion}
-            bloqueado={cerrandoSesion} alCambiarEnvio={setPublicando} />
+            bloqueado={cerrandoSesion} alCambiarEnvio={setGuardandoCambios} />
         )}
         {(ultimaPublicacion.confirmar || avisoEdicion) && (
           <p className="publicacion-confirmada" role="status" tabIndex={-1} ref={confirmacionPublicacion}>
@@ -161,7 +173,12 @@ export function App({ consultarMuro, registrarCuenta, sesionCuenta, publicarEnMu
         )}
         <MuroPublico key={ultimaPublicacion.id} consultarMuro={consultarMuro} autorUid={perfil?.uid}
           alEditar={editarPublicacion ? abrirEdicion : undefined}
-          edicionBloqueada={publicando || cerrandoSesion} publicacionEditada={publicacionEditada} />
+          edicionBloqueada={guardandoCambios || cerrandoSesion} publicacionEditada={publicacionEditada}
+          eliminarDelMuro={eliminarPublicacion && perfil
+            ? (publicacion) => eliminarPublicacion.ejecutar({ publicacion, perfil })
+            : undefined}
+          eliminacionBloqueada={Boolean(panel) || guardandoCambios || cerrandoSesion}
+          alEliminar={quitarAvisosDePublicacion} alCambiarEnvio={setGuardandoCambios} />
       </main>
       <footer className="marco pie">Proyecto de Programación Web · ITLA</footer>
     </>
