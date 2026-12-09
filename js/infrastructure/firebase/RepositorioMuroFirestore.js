@@ -26,8 +26,10 @@ export class RepositorioMuroFirestore {
           titulo: datos.titulo,
           contenido: datos.contenido,
           autorNombre: datos.autorNombre,
+          autorUid: datos.autorUid,
           tema: datos.tema,
           creadaEn: datos.creadaEn.toDate(),
+          version: datos.version,
         })
       }),
       cursor: docs.length > cantidad ? pagina.at(-1) : null,
