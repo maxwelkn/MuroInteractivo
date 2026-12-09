@@ -8,7 +8,9 @@ import { MuroPublico } from './muro/MuroPublico.jsx'
 export function App({ consultarMuro, registrarCuenta, sesionCuenta, publicarEnMuro }) {
   const [panel, setPanel] = useState(null)
   const [ultimaPublicacion, setUltimaPublicacion] = useState({ id: null, confirmar: false })
-  const { perfil, cargando, error } = usarSesion(sesionCuenta)
+  const [publicando, setPublicando] = useState(false)
+  const { perfil, cargando, error, salida, cerrarSesion } = usarSesion(sesionCuenta)
+  const cerrandoSesion = salida === 'cerrando'
   const botonRegistro = useRef(null)
   const botonSesion = useRef(null)
   const botonPublicar = useRef(null)
@@ -26,6 +28,10 @@ export function App({ consultarMuro, registrarCuenta, sesionCuenta, publicarEnMu
     if (ultimaPublicacion.confirmar) confirmacionPublicacion.current?.focus()
   }, [ultimaPublicacion])
 
+  useEffect(() => {
+    if (!perfil && salida === 'confirmada') botonSesion.current?.focus()
+  }, [perfil, salida])
+
   function cerrarPanel() {
     setPanel(null)
     const boton = { registro: botonRegistro, sesion: botonSesion, publicacion: botonPublicar }[panel]
@@ -40,6 +46,13 @@ export function App({ consultarMuro, registrarCuenta, sesionCuenta, publicarEnMu
   function confirmarPublicacion(id) {
     setPanel(null)
     setUltimaPublicacion({ id, confirmar: true })
+  }
+
+  async function salir() {
+    if (await cerrarSesion()) {
+      setPanel(null)
+      setUltimaPublicacion((anterior) => ({ ...anterior, confirmar: false }))
+    }
   }
 
   return (
@@ -57,10 +70,13 @@ export function App({ consultarMuro, registrarCuenta, sesionCuenta, publicarEnMu
               {publicarEnMuro && (
                 <button className="barra__cuenta" type="button" aria-expanded={panel === 'publicacion'}
                   aria-controls={panel === 'publicacion' ? 'nueva-publicacion' : undefined}
-                  onClick={abrirEditor} ref={botonPublicar}>
+                  onClick={abrirEditor} ref={botonPublicar} disabled={cerrandoSesion}>
                   Nueva publicación
                 </button>
               )}
+              <button className="barra__cuenta" type="button" disabled={cerrandoSesion || publicando} onClick={salir}>
+                {cerrandoSesion ? 'Cerrando sesión…' : 'Cerrar sesión'}
+              </button>
             </div>
           )}
           {cargando && <span role="status">Verificando sesión…</span>}
@@ -93,6 +109,12 @@ export function App({ consultarMuro, registrarCuenta, sesionCuenta, publicarEnMu
         {error && !panel && (
           <p className="sesion__aviso" role="status">No se pudo recuperar la sesión. Vuelve a iniciarla.</p>
         )}
+        {perfil && salida === 'error' && (
+          <p className="sesion__aviso" role="alert">No se pudo cerrar la sesión. Inténtalo otra vez.</p>
+        )}
+        {!perfil && !panel && salida === 'confirmada' && (
+          <p className="sesion__confirmacion" role="status">Sesión cerrada.</p>
+        )}
         {!perfil && panel === 'registro' && (
           <FormularioRegistro registrarCuenta={registrarCuenta} cerrar={cerrarPanel} />
         )}
@@ -101,7 +123,8 @@ export function App({ consultarMuro, registrarCuenta, sesionCuenta, publicarEnMu
         )}
         {perfil && panel === 'publicacion' && (
           <EditorPublicacion perfil={perfil} publicarEnMuro={publicarEnMuro}
-            cerrar={cerrarPanel} alPublicar={confirmarPublicacion} />
+            cerrar={cerrarPanel} alPublicar={confirmarPublicacion}
+            bloqueado={cerrandoSesion} alCambiarEnvio={setPublicando} />
         )}
         {ultimaPublicacion.confirmar && (
           <p className="publicacion-confirmada" role="status" tabIndex={-1} ref={confirmacionPublicacion}>
