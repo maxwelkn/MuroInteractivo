@@ -20,6 +20,17 @@
   line-height: 1.55;
 }
 
+.sesion__confirmacion {
+  margin-bottom: 1rem;
+  color: var(--guia);
+}
+
+.barra__cuenta:disabled {
+  color: var(--secundario);
+  cursor: wait;
+}
+
 @media (max-width: 24rem) {
+  .barra__marca { flex-shrink: 0; white-space: nowrap; }
   .barra__acciones { column-gap: .6rem; }
 }
