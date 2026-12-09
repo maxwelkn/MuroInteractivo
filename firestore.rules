@@ -41,7 +41,27 @@ service cloud.firestore {
         && autorValido(request.resource.data)
         && !exists(/databases/$(database)/documents/publicacionesEliminadas/$(publicacion));
       allow update: if esAutor() && edicionValida(request.resource.data);
-      allow delete: if esAutor();
+      allow delete: if esAutor()
+        && existsAfter(/databases/$(database)/documents/publicacionesEliminadas/$(publicacion));
+
+      match /comentarios/{comentario} {
+        function rutaPublicacion() {
+          return /databases/$(database)/documents/publicaciones/$(publicacion);
+        }
+
+        function comentarioValido(datos) {
+          let campos = ['mensaje', 'autorUid', 'autorNombre', 'creadoEn'];
+          return datos.keys().hasAll(campos) && datos.keys().hasOnly(campos)
+            && datos.mensaje is string && datos.mensaje.size() <= 800
+            && datos.mensaje.matches('(?s).*[^[:space:]].*')
+            && datos.creadoEn == request.time;
+        }
+
+        allow get: if exists(rutaPublicacion());
+        allow list: if exists(rutaPublicacion()) && request.query.limit != null && request.query.limit <= 9;
+        allow create: if request.auth != null && existsAfter(rutaPublicacion())
+          && comentarioValido(request.resource.data) && autorValido(request.resource.data);
+      }
     }
 
     match /publicacionesEliminadas/{publicacion} {
