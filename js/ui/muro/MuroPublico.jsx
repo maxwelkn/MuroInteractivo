@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
+import { ConfirmarEliminacion } from './ConfirmarEliminacion.jsx'
 import { EntradaMuro } from './EntradaMuro.jsx'
 
-export function MuroPublico({ consultarMuro, autorUid, alEditar, edicionBloqueada, publicacionEditada }) {
+export function MuroPublico({
+  consultarMuro, autorUid, alEditar, edicionBloqueada, publicacionEditada,
+  eliminarDelMuro, eliminacionBloqueada, alEliminar, alCambiarEnvio,
+}) {
   const [publicaciones, setPublicaciones] = useState([])
   const [cursor, setCursor] = useState(null)
   const [cargando, setCargando] = useState(true)
@@ -9,8 +13,16 @@ export function MuroPublico({ consultarMuro, autorUid, alEditar, edicionBloquead
   const [solicitud, setSolicitud] = useState({ cursor: null })
   const [aviso, setAviso] = useState('')
   const [primeraNueva, setPrimeraNueva] = useState(null)
+  const [porEliminar, setPorEliminar] = useState(null)
+  const [eliminada, setEliminada] = useState(null)
   const primerTituloNuevo = useRef(null)
   const cabecera = useRef(null)
+  const origenEliminacion = useRef(null)
+  const avisoEliminacion = useRef(null)
+
+  useEffect(() => {
+    if (eliminada) avisoEliminacion.current?.focus()
+  }, [eliminada])
 
   useEffect(() => {
     if (aviso) (primerTituloNuevo.current ?? cabecera.current)?.focus()
@@ -57,6 +69,25 @@ export function MuroPublico({ consultarMuro, autorUid, alEditar, edicionBloquead
     setSolicitud({ cursor: puntoDePartida })
   }
 
+  function pedirConfirmacion(publicacion, boton) {
+    origenEliminacion.current = boton
+    setEliminada(null)
+    setPorEliminar(publicacion)
+  }
+
+  function cancelarEliminacion() {
+    setPorEliminar(null)
+    origenEliminacion.current?.focus()
+  }
+
+  async function confirmarEliminacion() {
+    await eliminarDelMuro(porEliminar)
+    setPublicaciones((actuales) => actuales.filter(({ id }) => id !== porEliminar.id))
+    setEliminada(porEliminar.id)
+    setPorEliminar(null)
+    alEliminar?.(porEliminar.id)
+  }
+
   return (
     <section className="muro" aria-labelledby="titulo-muro">
       <div className="muro__cabecera">
@@ -64,17 +95,27 @@ export function MuroPublico({ consultarMuro, autorUid, alEditar, edicionBloquead
         <span>Más recientes primero</span>
       </div>
       <p role="status" className="solo-lectores">{aviso}</p>
+      {eliminada && (
+        <p className="publicacion-eliminada" role="status" tabIndex={-1} ref={avisoEliminacion}>
+          Publicación eliminada.
+        </p>
+      )}
       {publicaciones.length > 0 && (
         <ol className="muro__lista">
-          {publicaciones.map((publicacion) => (
-            <EntradaMuro
-              key={publicacion.id}
-              publicacion={publicacion}
-              referenciaTitulo={publicacion.id === primeraNueva ? primerTituloNuevo : undefined}
-              alEditar={publicacion.esDe(autorUid) ? alEditar : undefined}
-              edicionBloqueada={edicionBloqueada}
-            />
-          ))}
+          {publicaciones.map((publicacion) => {
+            const propia = publicacion.esDe(autorUid)
+            return (
+              <EntradaMuro
+                key={publicacion.id}
+                publicacion={publicacion}
+                referenciaTitulo={publicacion.id === primeraNueva ? primerTituloNuevo : undefined}
+                alEditar={propia ? alEditar : undefined}
+                edicionBloqueada={edicionBloqueada}
+                alEliminar={propia && eliminarDelMuro ? pedirConfirmacion : undefined}
+                eliminacionBloqueada={eliminacionBloqueada}
+              />
+            )
+          })}
         </ol>
       )}
       {cargando && <p className="muro__estado" role="status">Cargando publicaciones…</p>}
@@ -84,8 +125,12 @@ export function MuroPublico({ consultarMuro, autorUid, alEditar, edicionBloquead
           <button type="button" onClick={() => cargar(solicitud.cursor)}>Reintentar</button>
         </div>
       )}
-      {!cargando && !error && !publicaciones.length && (
+      {!cargando && !error && !publicaciones.length && !cursor && (
         <p className="muro__estado">Todavía no hay publicaciones en el muro.</p>
+      )}
+      {porEliminar?.esDe(autorUid) && (
+        <ConfirmarEliminacion titulo={porEliminar.titulo} cancelar={cancelarEliminacion}
+          confirmar={confirmarEliminacion} alCambiarEnvio={alCambiarEnvio} />
       )}
       {!error && cursor && (
         <div className="muro__pie">
