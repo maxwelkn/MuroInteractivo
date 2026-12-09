@@ -1,22 +1,23 @@
-const formatoFecha = new Intl.DateTimeFormat('es-DO', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'America/Santo_Domingo',
-})
+import { fechaPublicacion } from './fechaPublicacion.js'
+import { enlacePublicacion } from './usarRutaPublicacion.js'
 
 export function EntradaMuro({
-  publicacion, referenciaTitulo, alEditar, alEliminar, edicionBloqueada, eliminacionBloqueada,
+  publicacion, referenciaTitulo, alAbrirPublicacion, alEditar, alEliminar, edicionBloqueada, eliminacionBloqueada,
 }) {
   const { autorNombre, contenido, fechaIso, tema, titulo, version } = publicacion
   return (
     <li className="entrada">
       <article className="publicacion">
         <div className="publicacion__metadatos">
-          <time dateTime={fechaIso}>{formatoFecha.format(new Date(fechaIso))}</time>
+          <time dateTime={fechaIso}>{fechaPublicacion(fechaIso)}</time>
           <span className="publicacion__tema">{tema}</span>
         </div>
-        <h3 ref={referenciaTitulo} tabIndex={-1}>{titulo}</h3>
+        <h3 ref={referenciaTitulo} tabIndex={-1}>
+          {alAbrirPublicacion
+            ? <a className="publicacion__enlace" href={enlacePublicacion(publicacion.id)}
+                onClick={alAbrirPublicacion}>{titulo}</a>
+            : titulo}
+        </h3>
         <p className="publicacion__contenido">{contenido}</p>
         <div className="publicacion__pie">
           <p className="publicacion__firma">{autorNombre}</p>
