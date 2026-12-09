@@ -3,7 +3,7 @@ import { ConfirmarEliminacion } from './ConfirmarEliminacion.jsx'
 import { EntradaMuro } from './EntradaMuro.jsx'
 
 export function ListaMuro({
-  consultarMuro, temaActivo, autorUid, alEditar, edicionBloqueada, publicacionEditada,
+  consultarMuro, temaActivo, autorUid, alAbrirPublicacion, alEditar, edicionBloqueada, publicacionEditada,
   eliminarDelMuro, eliminacionBloqueada, alEliminar, alCambiarEnvio,
 }) {
   const [publicaciones, setPublicaciones] = useState([])
@@ -109,6 +109,7 @@ export function ListaMuro({
                 key={publicacion.id}
                 publicacion={publicacion}
                 referenciaTitulo={publicacion.id === primeraNueva ? primerTituloNuevo : undefined}
+                alAbrirPublicacion={alAbrirPublicacion}
                 alEditar={propia ? alEditar : undefined}
                 edicionBloqueada={edicionBloqueada}
                 alEliminar={propia && eliminarDelMuro ? pedirConfirmacion : undefined}
