@@ -3,7 +3,7 @@ import {
   ErrorPublicacion, MAXIMO_CONTENIDO, MAXIMO_TITULO, TEMAS_MURO,
 } from '../../domain/BorradorPublicacion.js'
 
-export function EditorPublicacion({ perfil, publicarEnMuro, cerrar, alPublicar }) {
+export function EditorPublicacion({ perfil, publicarEnMuro, cerrar, alPublicar, bloqueado, alCambiarEnvio }) {
   const tituloPanel = useRef(null)
   const intento = useRef(null)
   const [enviando, setEnviando] = useState(false)
@@ -16,9 +16,12 @@ export function EditorPublicacion({ perfil, publicarEnMuro, cerrar, alPublicar }
 
   async function publicar(evento) {
     evento.preventDefault()
+    if (enviando || bloqueado) return
+
     const borrador = Object.fromEntries(new FormData(evento.currentTarget))
     const huella = JSON.stringify(borrador)
     setEnviando(true)
+    alCambiarEnvio?.(true)
     setMensaje('')
 
     try {
@@ -33,6 +36,7 @@ export function EditorPublicacion({ perfil, publicarEnMuro, cerrar, alPublicar }
         : 'No se pudo publicar el mensaje. Inténtalo otra vez.')
     } finally {
       setEnviando(false)
+      alCambiarEnvio?.(false)
     }
   }
 
@@ -40,7 +44,7 @@ export function EditorPublicacion({ perfil, publicarEnMuro, cerrar, alPublicar }
     <section className="registro" id="nueva-publicacion" aria-labelledby="titulo-nueva-publicacion">
       <div className="registro__cabecera">
         <h2 id="titulo-nueva-publicacion" ref={tituloPanel} tabIndex={-1}>Nueva publicación</h2>
-        <button className="registro__enlace" type="button" onClick={cerrar} disabled={enviando}>
+        <button className="registro__enlace" type="button" onClick={cerrar} disabled={enviando || bloqueado}>
           Volver al muro
         </button>
       </div>
@@ -65,7 +69,7 @@ export function EditorPublicacion({ perfil, publicarEnMuro, cerrar, alPublicar }
         </div>
         {mensaje && <p className="registro__mensaje registro__mensaje--error" role="alert">{mensaje}</p>}
         <div className="registro__acciones">
-          <button className="registro__enviar" type="submit" disabled={enviando}>
+          <button className="registro__enviar" type="submit" disabled={enviando || bloqueado}>
             {enviando ? 'Publicando…' : 'Publicar'}
           </button>
         </div>
