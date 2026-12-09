@@ -11,6 +11,10 @@ export class SesionCuenta {
     return this.#repositorio.iniciar(validarInicioSesion(datos))
   }
 
+  cerrar() {
+    return this.#repositorio.cerrar()
+  }
+
   observar(avisar, informarError) {
     return this.#repositorio.observar(avisar, informarError)
   }
